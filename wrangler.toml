@@ -8,4 +8,4 @@ compatibility_date = "2024-01-01"
 [[d1_databases]]
 binding = "DB"
 database_name = "secret-santa-db"
-database_id = "local" # Replace with actual ID after creation
+database_id = "b3b8774a-bb90-4a66-98ec-5325d108ad32"
