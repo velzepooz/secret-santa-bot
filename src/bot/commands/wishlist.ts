@@ -1,5 +1,6 @@
 import { InlineKeyboard } from "grammy";
 import type { BotContext } from "../context.ts";
+import { escapeHtml } from "../../utils/html.ts";
 
 export async function wishlistCommand(ctx: BotContext): Promise<void> {
   const telegramId = ctx.from?.id?.toString();
@@ -61,30 +62,30 @@ export async function showWishlistMenu(
     }
   }
 
-  let message = `*Список бажань для "${group.name}"*\n\n`;
+  let message = `<b>Список бажань для "${escapeHtml(group.name)}"</b>\n\n`;
 
   if (items.length === 0) {
-    message += "_Поки що порожньо._\n\nДодайте ідеї подарунків, щоб допомогти вашому Таємному Санті!";
+    message += "<i>Поки що порожньо.</i>\n\nДодайте ідеї подарунків, щоб допомогти вашому Таємному Санті!";
   } else {
     message += items
       .map((item, i) => {
-        let line = `${i + 1}. ${item.item}`;
+        let line = `${i + 1}. ${escapeHtml(item.item)}`;
         if (item.url) {
-          line += ` [посилання](${item.url})`;
+          line += ` <a href="${escapeHtml(item.url)}">посилання</a>`;
         }
         return line;
       })
       .join("\n");
 
-    message += `\n\n_${items.length}/10 позицій_`;
+    message += `\n\n<i>${items.length}/10 позицій</i>`;
   }
 
   if (group.status === "drawn") {
-    message += "\n\n⚠️ _Жеребкування відбулось. Список бажань заблоковано._";
+    message += "\n\n⚠️ <i>Жеребкування відбулось. Список бажань заблоковано.</i>";
   }
 
   await ctx.reply(message, {
-    parse_mode: "Markdown",
+    parse_mode: "HTML",
     reply_markup: keyboard.inline_keyboard.length > 0 ? keyboard : undefined,
     link_preview_options: { is_disabled: true },
   });

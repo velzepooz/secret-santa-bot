@@ -1,4 +1,5 @@
 import type { BotContext } from "../context.ts";
+import { escapeHtml } from "../../utils/html.ts";
 
 export async function createCommand(ctx: BotContext): Promise<void> {
   ctx.session.awaitingInput = "group_name";
@@ -42,15 +43,15 @@ export async function handleGroupNameInput(ctx: BotContext): Promise<void> {
     ctx.session.activeGroupId = group.id;
 
     await ctx.reply(
-      `Групу "${group.name}" створено! 🎉
+      `Групу "${escapeHtml(group.name)}" створено! 🎉
 
-*Код запрошення:* \`${group.inviteCode}\`
+<b>Код запрошення:</b> <code>${group.inviteCode}</code>
 
 Поділіться цим кодом з друзями, щоб вони приєдналися:
 /join ${group.inviteCode}
 
 Ви — організатор. Коли всі приєднаються, використайте /draw для жеребкування.`,
-      { parse_mode: "Markdown" }
+      { parse_mode: "HTML" }
     );
   } catch (error) {
     console.error("Error creating group:", error);

@@ -1,5 +1,6 @@
 import { InlineKeyboard } from "grammy";
 import type { BotContext } from "../context.ts";
+import { escapeHtml } from "../../utils/html.ts";
 
 export async function myGroupsCommand(ctx: BotContext): Promise<void> {
   const telegramId = ctx.from?.id?.toString();
@@ -34,14 +35,14 @@ export async function myGroupsCommand(ctx: BotContext): Promise<void> {
   }
 
   await ctx.reply(
-    `*Ваші групи Таємного Санти*\n\n${memberships
+    `<b>Ваші групи Таємного Санти</b>\n\n${memberships
       .map((m) => {
         const status = m.group.status === "drawn" ? "Розіграно" : "Відкрита";
-        return `• ${m.group.name} (${status})`;
+        return `• ${escapeHtml(m.group.name)} (${status})`;
       })
       .join("\n")}`,
     {
-      parse_mode: "Markdown",
+      parse_mode: "HTML",
       reply_markup: keyboard,
     }
   );

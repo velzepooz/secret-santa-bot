@@ -1,5 +1,6 @@
 import { InlineKeyboard } from "grammy";
 import type { BotContext } from "../context.ts";
+import { escapeHtml } from "../../utils/html.ts";
 
 export async function drawCommand(ctx: BotContext): Promise<void> {
   const telegramId = ctx.from?.id?.toString();
@@ -59,18 +60,18 @@ export async function showDrawConfirmation(ctx: BotContext, groupId: string): Pr
     .text("✅ Так, розіграти!", `confirm_draw:${groupId}`)
     .text("❌ Скасувати", `cancel_draw:${groupId}`);
 
-  const participantList = participants.map((p) => `• ${p.displayName}`).join("\n");
+  const participantList = participants.map((p) => `• ${escapeHtml(p.displayName)}`).join("\n");
 
   await ctx.reply(
-    `*Готові до жеребкування "${group.name}"?*
+    `<b>Готові до жеребкування "${escapeHtml(group.name)}"?</b>
 
-*Учасники (${count}):*
+<b>Учасники (${count}):</b>
 ${participantList}
 
-⚠️ *Цю дію неможливо скасувати!*
+⚠️ <b>Цю дію неможливо скасувати!</b>
 Після жеребкування ніхто більше не зможе приєднатися, а списки бажань будуть заблоковані.`,
     {
-      parse_mode: "Markdown",
+      parse_mode: "HTML",
       reply_markup: keyboard,
     }
   );
@@ -98,12 +99,12 @@ export async function performDraw(ctx: BotContext, groupId: string): Promise<voi
 
   const group = await ctx.services.groupService.getGroupById(groupId);
   await ctx.reply(
-    `🎄 *Жеребкування завершено!* 🎄
+    `🎄 <b>Жеребкування завершено!</b> 🎄
 
-Кожен учасник групи "${group?.name}" отримав свого Таємного Санту.
+Кожен учасник групи "${escapeHtml(group?.name ?? "")}" отримав свого Таємного Санту.
 
 Кожен отримає приватне повідомлення зі своїм призначенням.`,
-    { parse_mode: "Markdown" }
+    { parse_mode: "HTML" }
   );
 
   // Send assignments to all participants
@@ -111,31 +112,31 @@ export async function performDraw(ctx: BotContext, groupId: string): Promise<voi
 
   for (const assignment of assignments) {
     try {
-      let message = `🎅 *Ваше призначення Таємного Санти*\n\nВи даруєте подарунок: *${assignment.receiver.displayName}*`;
+      let message = `🎅 <b>Ваше призначення Таємного Санти</b>\n\nВи даруєте подарунок: <b>${escapeHtml(assignment.receiver.displayName)}</b>`;
 
       if (assignment.wishlist.length > 0) {
-        message += "\n\n*Список бажань:*\n";
+        message += "\n\n<b>Список бажань:</b>\n";
         message += assignment.wishlist
           .map((item, i) => {
-            let line = `${i + 1}. ${item.item}`;
+            let line = `${i + 1}. ${escapeHtml(item.item)}`;
             if (item.url) {
-              line += ` [посилання](${item.url})`;
+              line += ` <a href="${escapeHtml(item.url)}">посилання</a>`;
             }
             return line;
           })
           .join("\n");
       } else {
-        message += "\n\n_Список бажань порожній._";
+        message += "\n\n<i>Список бажань порожній.</i>";
       }
 
       if (group?.budget) {
-        message += `\n\n*Бюджет:* ${group.budget}`;
+        message += `\n\n<b>Бюджет:</b> ${escapeHtml(group.budget)}`;
       }
 
-      message += "\n\n_Тримайте в таємниці! 🤫_";
+      message += "\n\n<i>Тримайте в таємниці! 🤫</i>";
 
       await ctx.api.sendMessage(assignment.giver.telegramId, message, {
-        parse_mode: "Markdown",
+        parse_mode: "HTML",
         link_preview_options: { is_disabled: true },
       });
     } catch (error) {

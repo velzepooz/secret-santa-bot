@@ -1,5 +1,6 @@
 import { InlineKeyboard } from "grammy";
 import type { BotContext } from "../context.ts";
+import { escapeHtml } from "../../utils/html.ts";
 
 export async function revealCommand(ctx: BotContext): Promise<void> {
   const telegramId = ctx.from?.id?.toString();
@@ -53,29 +54,29 @@ export async function showAssignment(
 
   const group = await ctx.services.groupService.getGroupById(groupId);
 
-  let message = `🎅 *Ваше призначення Таємного Санти*\n*Група:* ${group?.name}\n\nВи даруєте подарунок: *${assignment.receiver.displayName}*`;
+  let message = `🎅 <b>Ваше призначення Таємного Санти</b>\n<b>Група:</b> ${escapeHtml(group?.name ?? "")}\n\nВи даруєте подарунок: <b>${escapeHtml(assignment.receiver.displayName)}</b>`;
 
   if (assignment.wishlist.length > 0) {
-    message += "\n\n*Список бажань:*\n";
+    message += "\n\n<b>Список бажань:</b>\n";
     message += assignment.wishlist
       .map((item, i) => {
-        let line = `${i + 1}. ${item.item}`;
+        let line = `${i + 1}. ${escapeHtml(item.item)}`;
         if (item.url) {
-          line += ` [посилання](${item.url})`;
+          line += ` <a href="${escapeHtml(item.url)}">посилання</a>`;
         }
         return line;
       })
       .join("\n");
   } else {
-    message += "\n\n_Список бажань порожній._";
+    message += "\n\n<i>Список бажань порожній.</i>";
   }
 
   if (group?.budget) {
-    message += `\n\n*Бюджет:* ${group.budget}`;
+    message += `\n\n<b>Бюджет:</b> ${escapeHtml(group.budget)}`;
   }
 
   await ctx.reply(message, {
-    parse_mode: "Markdown",
+    parse_mode: "HTML",
     link_preview_options: { is_disabled: true },
   });
 }

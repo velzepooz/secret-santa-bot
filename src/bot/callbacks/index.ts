@@ -2,6 +2,7 @@ import type { BotContext } from "../context.ts";
 import { showWishlistMenu } from "../commands/wishlist.ts";
 import { showDrawConfirmation, performDraw } from "../commands/draw.ts";
 import { showAssignment } from "../commands/reveal.ts";
+import { escapeHtml } from "../../utils/html.ts";
 
 export async function handleCallbacks(ctx: BotContext): Promise<void> {
   const data = ctx.callbackQuery?.data;
@@ -151,17 +152,17 @@ async function showGroupDetails(
 
   keyboard.row().text("👥 Учасники", `group_participants:${groupId}`);
 
-  let message = `*${group.name}*\n\n`;
-  message += `*Статус:* ${group.status === "drawn" ? "Розіграно 🎁" : "Відкрита ⏳"}\n`;
-  message += `*Учасників:* ${participants.length}\n`;
+  let message = `<b>${escapeHtml(group.name)}</b>\n\n`;
+  message += `<b>Статус:</b> ${group.status === "drawn" ? "Розіграно 🎁" : "Відкрита ⏳"}\n`;
+  message += `<b>Учасників:</b> ${participants.length}\n`;
   if (group.budget) {
-    message += `*Бюджет:* ${group.budget}\n`;
+    message += `<b>Бюджет:</b> ${escapeHtml(group.budget)}\n`;
   }
   if (isOrganizer) {
-    message += `*Код запрошення:* \`${group.inviteCode}\`\n`;
+    message += `<b>Код запрошення:</b> <code>${group.inviteCode}</code>\n`;
   }
 
-  await ctx.reply(message, { parse_mode: "Markdown", reply_markup: keyboard });
+  await ctx.reply(message, { parse_mode: "HTML", reply_markup: keyboard });
 }
 
 async function showWishlistRemoveMenu(
@@ -253,13 +254,13 @@ async function showGroupParticipants(ctx: BotContext, groupId: string): Promise<
 
   const participants = await ctx.services.participantService.getGroupParticipants(groupId);
 
-  let message = `*Учасники групи "${group.name}"*\n\n`;
+  let message = `<b>Учасники групи "${escapeHtml(group.name)}"</b>\n\n`;
   message += participants
     .map((p) => {
       const isOrganizer = p.telegramId === group.organizerTelegramId;
-      return `• ${p.displayName}${isOrganizer ? " (Організатор)" : ""}`;
+      return `• ${escapeHtml(p.displayName)}${isOrganizer ? " (Організатор)" : ""}`;
     })
     .join("\n");
 
-  await ctx.reply(message, { parse_mode: "Markdown" });
+  await ctx.reply(message, { parse_mode: "HTML" });
 }

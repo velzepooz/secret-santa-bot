@@ -1,4 +1,5 @@
 import type { BotContext } from "../context.ts";
+import { escapeHtml } from "../../utils/html.ts";
 
 export async function joinCommand(ctx: BotContext): Promise<void> {
   const args = ctx.message?.text?.split(" ").slice(1).join(" ").trim();
@@ -119,12 +120,12 @@ export async function handleDisplayNameInput(ctx: BotContext): Promise<void> {
   const participantCount = await ctx.services.participantService.getParticipantCount(groupId);
 
   await ctx.reply(
-    `Ласкаво просимо до "${group.name}", ${displayName}! 🎉
+    `Ласкаво просимо до "${escapeHtml(group.name)}", ${escapeHtml(displayName)}! 🎉
 
-*Учасників:* ${participantCount}
-${group.budget ? `*Бюджет:* ${group.budget}` : ""}
+<b>Учасників:</b> ${participantCount}
+${group.budget ? `<b>Бюджет:</b> ${escapeHtml(group.budget)}` : ""}
 
 Використовуйте /wishlist щоб додати ідеї подарунків.`,
-    { parse_mode: "Markdown" }
+    { parse_mode: "HTML" }
   );
 }
