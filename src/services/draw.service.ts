@@ -50,11 +50,9 @@ export class DrawService {
       const giver = shuffled[i]!;
       const receiver = shuffled[(i + 1) % shuffled.length]!;
       assignments.set(giver.id, receiver);
-      await this.participantRepo.updateAssignment(giver.id, receiver.id);
     }
 
-    // Update group status
-    await this.groupRepo.updateStatus(groupId, "drawn");
+    await this.groupRepo.saveDraw(groupId, assignments);
 
     return { success: true, assignments };
   }
@@ -81,19 +79,19 @@ export class DrawService {
 
   async getAllAssignments(groupId: string): Promise<Assignment[]> {
     const participants = await this.participantRepo.findByGroupId(groupId);
+    const wishlistItems = await this.wishlistRepo.findByGroupId(groupId);
     const assignments: Assignment[] = [];
 
     for (const participant of participants) {
-      if (participant.assignedToId) {
-        const receiver = await this.participantRepo.findById(participant.assignedToId);
-        if (receiver) {
-          const wishlistItems = await this.wishlistRepo.findByParticipantId(receiver.id);
-          assignments.push({
-            giver: participant,
-            receiver,
-            wishlist: wishlistItems.map((w) => ({ item: w.item, url: w.url })),
-          });
-        }
+      const receiver = participants.find((p) => p.id === participant.assignedToId);
+      if (receiver) {
+        assignments.push({
+          giver: participant,
+          receiver,
+          wishlist: wishlistItems
+            .filter((w) => w.participantId === receiver.id)
+            .map((w) => ({ item: w.item, url: w.url })),
+        });
       }
     }
 

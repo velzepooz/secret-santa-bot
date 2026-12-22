@@ -1,6 +1,6 @@
 import { eq } from "drizzle-orm";
 import type { DrizzleD1Database } from "drizzle-orm/d1";
-import { wishlistItems, type WishlistItem, type NewWishlistItem } from "../schema.ts";
+import { participants, wishlistItems, type WishlistItem, type NewWishlistItem } from "../schema.ts";
 
 type Database = DrizzleD1Database<Record<string, unknown>>;
 
@@ -19,6 +19,15 @@ export class WishlistRepository {
 
   async findByParticipantId(participantId: string): Promise<WishlistItem[]> {
     return this.db.select().from(wishlistItems).where(eq(wishlistItems.participantId, participantId));
+  }
+
+  async findByGroupId(groupId: string): Promise<WishlistItem[]> {
+    const result = await this.db
+      .select({ item: wishlistItems })
+      .from(wishlistItems)
+      .innerJoin(participants, eq(wishlistItems.participantId, participants.id))
+      .where(eq(participants.groupId, groupId));
+    return result.map((r) => r.item);
   }
 
   async countByParticipantId(participantId: string): Promise<number> {

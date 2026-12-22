@@ -44,10 +44,6 @@ export class ParticipantRepository {
     return result.length;
   }
 
-  async updateAssignment(id: string, assignedToId: string): Promise<void> {
-    await this.db.update(participants).set({ assignedToId }).where(eq(participants.id, id));
-  }
-
   async delete(id: string): Promise<void> {
     await this.db.delete(participants).where(eq(participants.id, id));
   }

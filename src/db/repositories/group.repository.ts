@@ -1,6 +1,6 @@
 import { eq } from "drizzle-orm";
 import type { DrizzleD1Database } from "drizzle-orm/d1";
-import { groups, type Group, type NewGroup } from "../schema.ts";
+import { groups, participants, type Group, type NewGroup, type Participant } from "../schema.ts";
 
 type Database = DrizzleD1Database<Record<string, unknown>>;
 
@@ -22,11 +22,20 @@ export class GroupRepository {
     return group;
   }
 
-  async updateStatus(id: string, status: "open" | "drawn"): Promise<void> {
-    await this.db
-      .update(groups)
-      .set({ status, drawnAt: status === "drawn" ? new Date() : null })
-      .where(eq(groups.id, id));
+  /**
+   * Saves all assignments and closes the group in one transaction. D1 counts a batch as one
+   * query, which keeps large groups under the free plan's 50 queries per request.
+   */
+  async saveDraw(id: string, assignments: Map<string, Participant>): Promise<void> {
+    await this.db.batch([
+      this.db.update(groups).set({ status: "drawn", drawnAt: new Date() }).where(eq(groups.id, id)),
+      ...Array.from(assignments, ([giverId, receiver]) =>
+        this.db
+          .update(participants)
+          .set({ assignedToId: receiver.id })
+          .where(eq(participants.id, giverId))
+      ),
+    ]);
   }
 
   async delete(id: string): Promise<void> {
