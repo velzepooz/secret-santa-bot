@@ -1,0 +1,18 @@
+#!/usr/bin/env bash
+# Prepares a fresh Amp orb. Safe to run again. Bun and Node.js come with the orb image.
+set -euo pipefail
+cd "$(dirname "${BASH_SOURCE[0]}")/.."
+
+step() {
+  local name="$1" start=$SECONDS
+  shift
+  echo "==> $name"
+  "$@"
+  echo "==> $name: $((SECONDS - start))s"
+}
+
+step "Install dependencies" bun install --frozen-lockfile
+
+# CI=1 stops wrangler from asking for confirmation. Only the local database is touched.
+step "Migrate local D1" env CI=1 WRANGLER_SEND_METRICS=false \
+  ./node_modules/.bin/wrangler d1 migrations apply secret-santa-db --local
