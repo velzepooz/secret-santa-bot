@@ -98,4 +98,42 @@ describe("performDraw", () => {
       );
     }
   });
+
+  // Seeds `excluded` people who must not draw each other plus `others` without restrictions.
+  async function drawWithExclusions(id: string, excluded: number, others: number) {
+    const db = drizzle(platform.env.DB);
+    const groupRepo = new GroupRepository(db);
+    const participantRepo = new ParticipantRepository(db);
+    await groupRepo.create({ id, name: id, inviteCode: id, organizerTelegramId: "0" });
+    for (let i = 0; i < excluded + others; i++) {
+      await participantRepo.create({
+        id: `${id}-${i}`,
+        groupId: id,
+        telegramId: `${i}`,
+        displayName: `${i}`,
+        exclusionGroup: i < excluded ? "x" : null,
+      });
+    }
+    const service = new DrawService(groupRepo, participantRepo, new WishlistRepository(db));
+    const result = await service.performDraw(id, "0");
+    return { result, group: await groupRepo.findById(id), saved: await participantRepo.findByGroupId(id) };
+  }
+
+  it("never pairs people from the same exclusion group", async () => {
+    for (let run = 0; run < 10; run++) {
+      const { result, saved } = await drawWithExclusions(`ok${run}`, 4, 4);
+      expect(result.success).toBe(true);
+      expect(new Set(saved.map((p) => p.assignedToId)).size).toBe(8);
+      for (const giver of saved.filter((p) => p.exclusionGroup)) {
+        expect(saved.find((p) => p.id === giver.assignedToId)!.exclusionGroup).toBeNull();
+      }
+    }
+  });
+
+  it("leaves the group open when exclusions cannot be satisfied", async () => {
+    const { result, group, saved } = await drawWithExclusions("impossible", 4, 3);
+    expect(result).toEqual({ success: false, error: "no_valid_draw" });
+    expect(group?.status).toBe("open");
+    expect(saved.every((p) => p.assignedToId === null)).toBe(true);
+  });
 });

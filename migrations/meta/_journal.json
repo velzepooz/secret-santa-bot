@@ -22,6 +22,13 @@
       "when": 1765918759080,
       "tag": "0002_jazzy_argent",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "6",
+      "when": 1798028847541,
+      "tag": "0003_exclusion_group",
+      "breakpoints": true
     }
   ]
 }

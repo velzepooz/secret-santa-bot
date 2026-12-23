@@ -3,9 +3,13 @@ import type { GroupRepository } from "../db/repositories/group.repository.ts";
 import type { ParticipantRepository } from "../db/repositories/participant.repository.ts";
 import type { WishlistRepository } from "../db/repositories/wishlist.repository.ts";
 
+// Even 4 excluded people out of 8 fit about 3% of shuffles, so this many failures means the
+// exclusions are almost certainly impossible to satisfy.
+const MAX_SHUFFLES = 1000;
+
 export interface DrawResult {
   success: boolean;
-  error?: "not_organizer" | "already_drawn" | "too_few_participants" | "group_not_found";
+  error?: "not_organizer" | "already_drawn" | "too_few_participants" | "group_not_found" | "no_valid_draw";
   assignments?: Map<string, Participant>; // participantId -> assigned participant
 }
 
@@ -41,8 +45,14 @@ export class DrawService {
       return { success: false, error: "too_few_participants" };
     }
 
-    // Perform the draw using cycle algorithm
-    const shuffled = this.shuffleArray([...participants]);
+    // Perform the draw using cycle algorithm, reshuffling until it respects the exclusions
+    let shuffled = this.shuffleArray(participants);
+    for (let i = 1; i < MAX_SHUFFLES && hasExcludedPair(shuffled); i++) {
+      shuffled = this.shuffleArray(participants);
+    }
+    if (hasExcludedPair(shuffled)) {
+      return { success: false, error: "no_valid_draw" };
+    }
     const assignments = new Map<string, Participant>();
 
     // Create cycle: each person gives to the next, last gives to first
@@ -106,6 +116,13 @@ export class DrawService {
     }
     return result;
   }
+}
+
+function hasExcludedPair(cycle: Participant[]): boolean {
+  return cycle.some((giver, i) => {
+    const receiver = cycle[(i + 1) % cycle.length]!;
+    return giver.exclusionGroup !== null && giver.exclusionGroup === receiver.exclusionGroup;
+  });
 }
 
 // Pure function for testing - can be used without dependencies

@@ -92,6 +92,8 @@ export async function performDraw(ctx: BotContext, groupId: string): Promise<voi
       already_drawn: "У цій групі вже відбулося жеребкування.",
       too_few_participants: "Потрібно щонайменше 2 учасники для жеребкування.",
       group_not_found: "Групу не знайдено.",
+      no_valid_draw:
+        "Не вдалося підібрати пари з урахуванням заборон. Жеребкування не проведено, група залишається відкритою.",
     };
     await ctx.reply(messages[result.error!] || "Не вдалося провести жеребкування.");
     return;

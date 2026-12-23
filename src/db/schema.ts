@@ -22,6 +22,8 @@ export const participants = sqliteTable(
     telegramUsername: text("telegram_username"),
     displayName: text("display_name").notNull(),
     assignedToId: text("assigned_to_id"),
+    // Participants of a group who share a value never draw each other. Set directly in the database.
+    exclusionGroup: text("exclusion_group"),
     joinedAt: integer("joined_at", { mode: "timestamp" }).$defaultFn(() => new Date()),
   },
   (table) => [uniqueIndex("participant_group_user_idx").on(table.groupId, table.telegramId)]
